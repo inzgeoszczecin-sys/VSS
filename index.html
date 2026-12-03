@@ -601,7 +601,7 @@
     window.scrollTo(0, 0);
   };
 
-    // OBSŁUGA PEŁNOEKRANOWEGO RYSOWANIA PODPISÓW
+    // OBSŁUGA PEŁNOEKRANOWEGO RYSOWANIA PODPISÓW (Z PEŁNYM WSPARCIEM DLA OBROTU DO POZIOMU)
   var sigData = { wykonal: null, obecny: null };
   var currentSigTarget = null;
   var modal = document.getElementById("sig-modal");
@@ -610,30 +610,61 @@
   var fsDrawing = false;
   var fsHasInk = false;
 
-  function setupFullscreenCanvas() {
+  function setupFullscreenCanvas(preserveDrawing) {
+    if (modal.style.display !== "flex") return;
+
+    // Zapisujemy dotychczasowy rysunek przed zmianą orientacji ekranu
+    var tempImg = null;
+    if (preserveDrawing && fsHasInk && fsCanvas.width > 0 && fsCanvas.height > 0) {
+      tempImg = new Image();
+      tempImg.src = fsCanvas.toDataURL("image/png");
+    }
+
     var rect = fsCanvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
     var ratio = Math.max(window.devicePixelRatio || 1, 1);
     fsCanvas.width = rect.width * ratio;
     fsCanvas.height = rect.height * ratio;
+    fsCtx.setTransform(1, 0, 0, 1, 0, 0); // Reset skali przed ponownym ustawieniem
     fsCtx.scale(ratio, ratio);
-    fsCtx.lineWidth = 3.2; // Nieco grubsza linia na dużym ekranie
+    fsCtx.lineWidth = 3.5;
     fsCtx.lineCap = "round";
     fsCtx.lineJoin = "round";
     fsCtx.strokeStyle = "#001a66";
+
+    // Przywracamy rysunek po obróceniu ekranu
+    if (tempImg) {
+      tempImg.onload = function() {
+        fsCtx.drawImage(tempImg, 0, 0, rect.width, rect.height);
+      };
+    }
   }
+
+  // Reakcja na obrót telefonu (pion <-> poziom)
+  window.addEventListener("resize", function() {
+    if (modal.style.display === "flex") {
+      setTimeout(function() { setupFullscreenCanvas(true); }, 100);
+    }
+  });
+  window.addEventListener("orientationchange", function() {
+    if (modal.style.display === "flex") {
+      setTimeout(function() { setupFullscreenCanvas(true); }, 200);
+    }
+  });
 
   function openSigModal(target, titleText) {
     currentSigTarget = target;
-    document.getElementById("sig-modal-title").textContent = titleText;
+    document.getElementById("sig-modal-title").textContent = titleText + " (obróć telefon poziomo)";
     modal.style.display = "flex";
     fsHasInk = false;
-    setTimeout(setupFullscreenCanvas, 20);
+    setTimeout(function() { setupFullscreenCanvas(false); }, 50);
   }
 
   function getFsPos(e) {
     var rect = fsCanvas.getBoundingClientRect();
-    var clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    var clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+    var clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
     return { x: clientX - rect.left, y: clientY - rect.top };
   }
 
@@ -672,7 +703,10 @@
   fsCanvas.addEventListener("touchend", function() { fsDrawing = false; });
 
   document.getElementById("sig-modal-clear").onclick = function() {
+    fsCtx.save();
+    fsCtx.setTransform(1, 0, 0, 1, 0, 0);
     fsCtx.clearRect(0, 0, fsCanvas.width, fsCanvas.height);
+    fsCtx.restore();
     fsHasInk = false;
   };
 
@@ -694,10 +728,10 @@
   };
 
   document.getElementById("box-wykonal").onclick = function() {
-    openSigModal("wykonal", "✍️ Podpis – Badanie wykonał:");
+    openSigModal("wykonal", "✍️ Podpis – Badanie wykonał");
   };
   document.getElementById("box-obecny").onclick = function() {
-    openSigModal("obecny", "✍️ Podpis – Obecny przy badaniu:");
+    openSigModal("obecny", "✍️ Podpis – Obecny przy badaniu");
   };
 
   document.getElementById("clear-pad-wykonal").onclick = function() {
@@ -721,6 +755,7 @@
     toDataURL: function() { return sigData.obecny; },
     clear: function() { document.getElementById("clear-pad-obecny").click(); }
   };
+
 
 
   // BEZPOŚREDNIE POBIERANIE PLIKU PDF NA TELEFONIE I KOMPUTERZE
