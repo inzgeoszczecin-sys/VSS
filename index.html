@@ -266,23 +266,26 @@
 
     </div>
 
-    <!-- MODAL PEŁNOEKRANOWY DO PODPISU -->
-    <div id="sig-modal" class="no-print" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#f8fafc; z-index:99999; flex-direction:column; padding:10px; box-sizing:border-box;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-        <strong id="sig-modal-title" style="font-size:14px; color:#0f172a;">Złóż czytelny podpis:</strong>
-        <div style="display:flex; gap:6px;">
-          <button type="button" id="sig-modal-clear" style="padding:8px 12px; font-size:13px; background:#e2e8f0; border:1px solid #94a3b8; border-radius:6px; font-weight:bold;">🗑️ Wyczyść</button>
-          <button type="button" id="sig-modal-cancel" style="padding:8px 12px; font-size:13px; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:6px; font-weight:bold;">Anuluj</button>
-          <button type="button" id="sig-modal-save" style="padding:8px 14px; font-size:13px; background:#16a34a; color:#ffffff; border:none; border-radius:6px; font-weight:bold;">✅ Zatwierdź</button>
+        <!-- MODAL PEŁNOEKRANOWY DO PODPISU (Z AUTOMATYCZNYM UKŁADEM POZIOMYM) -->
+    <div id="sig-modal" class="no-print" style="display:none; position:fixed; inset:0; background:#f8fafc; z-index:99999; overflow:hidden; touch-action:none;">
+      <div id="sig-modal-inner" style="display:flex; flex-direction:column; padding:10px; box-sizing:border-box; background:#f8fafc;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <strong id="sig-modal-title" style="font-size:14px; color:#0f172a;">✍️ Złóż czytelny podpis:</strong>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="sig-modal-clear" style="padding:8px 12px; font-size:13px; background:#e2e8f0; border:1px solid #94a3b8; border-radius:6px; font-weight:bold;">🗑️ Wyczyść</button>
+            <button type="button" id="sig-modal-cancel" style="padding:8px 12px; font-size:13px; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:6px; font-weight:bold;">Anuluj</button>
+            <button type="button" id="sig-modal-save" style="padding:8px 14px; font-size:13px; background:#16a34a; color:#ffffff; border:none; border-radius:6px; font-weight:bold;">✅ Zatwierdź</button>
+          </div>
         </div>
-      </div>
-      <div style="flex:1; border:2px dashed #334155; border-radius:8px; background:#ffffff; position:relative; overflow:hidden;">
-        <canvas id="fullscreen-canvas" style="width:100%; height:100%; display:block; touch-action:none;"></canvas>
+        <div style="flex:1; border:2px dashed #334155; border-radius:8px; background:#ffffff; position:relative; overflow:hidden;">
+          <canvas id="fullscreen-canvas" style="width:100%; height:100%; display:block; touch-action:none;"></canvas>
+        </div>
       </div>
     </div>
 
     <div style="font-size:10px; color:#64748b; margin-top:6px;" id="gps-info">📍 GPS: pobieranie...</div>
   </div>
+
 
 
   </div>
@@ -601,71 +604,91 @@
     window.scrollTo(0, 0);
   };
 
-    // OBSŁUGA PEŁNOEKRANOWEGO RYSOWANIA PODPISÓW (Z PEŁNYM WSPARCIEM DLA OBROTU DO POZIOMU)
+  // OBSŁUGA PEŁNOEKRANOWEGO RYSOWANIA PODPISÓW (WYKRYWANIE ORIENTACJI + AUTO-OBRÓT)
   var sigData = { wykonal: null, obecny: null };
   var currentSigTarget = null;
   var modal = document.getElementById("sig-modal");
+  var modalInner = document.getElementById("sig-modal-inner");
   var fsCanvas = document.getElementById("fullscreen-canvas");
   var fsCtx = fsCanvas.getContext("2d");
   var fsDrawing = false;
   var fsHasInk = false;
+  var isRotated90 = false;
 
-  function setupFullscreenCanvas(preserveDrawing) {
-    if (modal.style.display !== "flex") return;
+  function setupFullscreenCanvas() {
+    if (modal.style.display !== "flex" && modal.style.display !== "block") return;
 
-    // Zapisujemy dotychczasowy rysunek przed zmianą orientacji ekranu
-    var tempImg = null;
-    if (preserveDrawing && fsHasInk && fsCanvas.width > 0 && fsCanvas.height > 0) {
-      tempImg = new Image();
-      tempImg.src = fsCanvas.toDataURL("image/png");
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+
+    // Jeśli telefon jest trzymany w pionie (wysokość > szerokość), obracamy okno o 90 stopni do poziomu
+    if (vh > vw) {
+      isRotated90 = true;
+      modalInner.style.position = "absolute";
+      modalInner.style.width = vh + "px";
+      modalInner.style.height = vw + "px";
+      modalInner.style.top = ((vh - vw) / 2) + "px";
+      modalInner.style.left = ((vw - vh) / 2) + "px";
+      modalInner.style.transform = "rotate(90deg)";
+    } else {
+      isRotated90 = false;
+      modalInner.style.position = "relative";
+      modalInner.style.width = "100%";
+      modalInner.style.height = "100%";
+      modalInner.style.top = "0";
+      modalInner.style.left = "0";
+      modalInner.style.transform = "none";
     }
 
-    var rect = fsCanvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    // Wymiary logiczne płótna (zawsze szerokie, poziome)
+    var canvasCssW = fsCanvas.parentElement.clientWidth;
+    var canvasCssH = fsCanvas.parentElement.clientHeight;
+    if (canvasCssW === 0 || canvasCssH === 0) return;
 
     var ratio = Math.max(window.devicePixelRatio || 1, 1);
-    fsCanvas.width = rect.width * ratio;
-    fsCanvas.height = rect.height * ratio;
-    fsCtx.setTransform(1, 0, 0, 1, 0, 0); // Reset skali przed ponownym ustawieniem
+    fsCanvas.width = canvasCssW * ratio;
+    fsCanvas.height = canvasCssH * ratio;
+    fsCtx.setTransform(1, 0, 0, 1, 0, 0);
     fsCtx.scale(ratio, ratio);
     fsCtx.lineWidth = 3.5;
     fsCtx.lineCap = "round";
     fsCtx.lineJoin = "round";
     fsCtx.strokeStyle = "#001a66";
-
-    // Przywracamy rysunek po obróceniu ekranu
-    if (tempImg) {
-      tempImg.onload = function() {
-        fsCtx.drawImage(tempImg, 0, 0, rect.width, rect.height);
-      };
-    }
   }
 
-  // Reakcja na obrót telefonu (pion <-> poziom)
   window.addEventListener("resize", function() {
-    if (modal.style.display === "flex") {
-      setTimeout(function() { setupFullscreenCanvas(true); }, 100);
-    }
-  });
-  window.addEventListener("orientationchange", function() {
-    if (modal.style.display === "flex") {
-      setTimeout(function() { setupFullscreenCanvas(true); }, 200);
+    if (modal.style.display === "block" && !fsHasInk) {
+      setTimeout(setupFullscreenCanvas, 100);
     }
   });
 
   function openSigModal(target, titleText) {
     currentSigTarget = target;
-    document.getElementById("sig-modal-title").textContent = titleText + " (obróć telefon poziomo)";
-    modal.style.display = "flex";
+    document.getElementById("sig-modal-title").textContent = titleText;
+    modal.style.display = "block";
     fsHasInk = false;
-    setTimeout(function() { setupFullscreenCanvas(false); }, 50);
+    setTimeout(setupFullscreenCanvas, 30);
   }
 
+  // Dokładne przeliczanie pozycji palca zarówno dla ekranu obróconego o 90 st., jak i zwykłego
   function getFsPos(e) {
     var rect = fsCanvas.getBoundingClientRect();
     var clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
     var clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
-    return { x: clientX - rect.left, y: clientY - rect.top };
+
+    if (isRotated90) {
+      // Gdy okno jest obrócone o 90 deg w prawo:
+      // oś X płótna idzie w dół ekranu (clientY), a oś Y płótna idzie od prawej do lewej (rect.right - clientX)
+      return {
+        x: clientY - rect.top,
+        y: rect.right - clientX
+      };
+    } else {
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
   }
 
   fsCanvas.addEventListener("mousedown", function(e) {
@@ -755,6 +778,7 @@
     toDataURL: function() { return sigData.obecny; },
     clear: function() { document.getElementById("clear-pad-obecny").click(); }
   };
+
 
 
 
