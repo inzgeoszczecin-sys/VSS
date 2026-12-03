@@ -265,8 +265,6 @@
   <div class="print-signatures">
     <div class="sig-box"><strong>Badanie wykonał:</strong><span id="sig-wykonal" style="text-align:center; border-top:1px dotted #000; padding-top:2px;">czytelny podpis</span></div>
     <div class="sig-box"><strong>Obecny przy badaniu:</strong><span id="sig-obecny" style="text-align:center; border-top:1px dotted #000; padding-top:2px;">czytelny podpis</span></div>
-    <div class="sig-box"><strong>Protokół sprawdził:</strong><span id="sig-sprawdzil" style="text-align:center; border-top:1px dotted #000; padding-top:2px;">czytelny podpis</span></div>
-  </div>
 </div>
 
 <button type="button" class="btn-pdf" id="btnPdf">📄 Pobierz gotowy PDF (A4 z miejscem na podpis)</button>
@@ -662,13 +660,12 @@
 
   // BEZPOŚREDNIE POBIERANIE PLIKU PDF NA TELEFONIE I KOMPUTERZE
   document.getElementById("btnPdf").onclick = function() {
-    var btn = document.getElementById("btnPdf");
-    var w = document.getElementById("wykonal").value;
-    var o = document.getElementById("obecny").value;
-    var s = document.getElementById("sprawdzil").value;
-    document.getElementById("sig-wykonal").textContent = w ? w : "czytelny podpis";
-    document.getElementById("sig-obecny").textContent = o ? o : "czytelny podpis";
-    document.getElementById("sig-sprawdzil").textContent = s ? s : "czytelny podpis";
+     var btn = document.getElementById("btnPdf");
+ var w = document.getElementById("wykonal").value;
+ var o = document.getElementById("obecny").value;
+ document.getElementById("sig-wykonal").textContent = w ? w : "czytelny podpis";
+ document.getElementById("sig-obecny").textContent = o ? o : "czytelny podpis";
+
 
     var lok = (document.getElementById("lokalizacja").value || "badanie").replace(/[^a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ_-]/g, "_");
     var dt = document.getElementById("data_badania").value || "data";
@@ -762,71 +759,89 @@
       }
 
       // Wstawienie odręcznych podpisów do ramek w stopce PDF
-      var sigs = clone.querySelector(".print-signatures");
+          var sigs = clone.querySelector(".print-signatures") || document.querySelector(".print-signatures").cloneNode(true);
+if (sigs && !clone.contains(sigs)) clone.appendChild(sigs);
+
       if (sigs) {
-        sigs.style.display = "grid";
+       sigs.style.setProperty("display", "grid", "important");
         sigs.style.gridTemplateColumns = "1fr 1fr 1fr";
         sigs.style.gap = "8px";
         sigs.style.marginTop = "6px";
         var sBoxes = sigs.querySelectorAll(".sig-box");
         for (var sb = 0; sb < sBoxes.length; sb++) {
           sBoxes[sb].style.border = "1px solid #000";
-          sBoxes[sb].style.height = "64px";
+          sBoxes[sb].style.height = "68px";
           sBoxes[sb].style.padding = "3px 5px";
           sBoxes[sb].style.fontSize = "9px";
           sBoxes[sb].style.display = "flex";
           sBoxes[sb].style.flexDirection = "column";
           sBoxes[sb].style.justifyContent = "space-between";
-          sBoxes[sb].style.position = "relative";
-        }
-
-        // Podpis 1: Badanie wykonał
-        if (padWykonal && !padWykonal.isEmpty() && sBoxes[0]) {
-          var imgW = new Image();
-          imgW.src = padWykonal.toDataURL();
-          imgW.style.display = "block";
-          imgW.style.height = "34px";
-          imgW.style.width = "auto";
-          imgW.style.maxWidth = "100%";
-          imgW.style.margin = "0 auto";
-          sBoxes[0].insertBefore(imgW, sBoxes[0].lastElementChild);
-        }
-
-        // Podpis 2: Obecny przy badaniu
-        if (padObecny && !padObecny.isEmpty() && sBoxes[1]) {
-          var imgO = new Image();
-          imgO.src = padObecny.toDataURL();
-          imgO.style.display = "block";
-          imgO.style.height = "34px";
-          imgO.style.width = "auto";
-          imgO.style.maxWidth = "100%";
-          imgO.style.margin = "0 auto";
-          sBoxes[1].insertBefore(imgO, sBoxes[1].lastElementChild);
+          sBoxes[sb].style.alignItems = "center";
         }
       }
 
+      function generateNow() {
+        var opt = {
+          margin: 6,
+          filename: filename,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+        };
 
-      var opt = {
-        margin: 6,
-        filename: filename,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["avoid-all", "css", "legacy"] }
-      };
+        html2pdf().set(opt).from(clone).save().then(function() {
+          btn.disabled = false;
+          btn.textContent = "📄 Pobierz gotowy PDF (A4 z miejscem na podpis)";
+        }).catch(function() {
+          btn.disabled = false;
+          btn.textContent = "📄 Pobierz gotowy PDF (A4 z miejscem na podpis)";
+          window.print();
+        });
+      }
 
-      html2pdf().set(opt).from(clone).save().then(function() {
-        btn.disabled = false;
-        btn.textContent = "📄 Pobierz gotowy PDF (A4 z miejscem na podpis)";
-      }).catch(function() {
-        btn.disabled = false;
-        btn.textContent = "📄 Pobierz gotowy PDF (A4 z miejscem na podpis)";
-        window.print();
-      });
+      var imagesToLoad = 0;
+      function onImgReady() {
+        imagesToLoad--;
+        if (imagesToLoad <= 0) generateNow();
+      }
+
+      if (sigs) {
+        var sBoxes = sigs.querySelectorAll(".sig-box");
+        if (padWykonal && !padWykonal.isEmpty() && sBoxes[0]) {
+          imagesToLoad++;
+          var imgW = document.createElement("img");
+          imgW.onload = onImgReady;
+          imgW.onerror = onImgReady;
+          imgW.style.height = "38px";
+          imgW.style.width = "140px";
+          imgW.style.objectFit = "contain";
+          imgW.style.display = "block";
+          sBoxes[0].insertBefore(imgW, sBoxes[0].lastElementChild);
+          imgW.src = padWykonal.toDataURL();
+        }
+        if (padObecny && !padObecny.isEmpty() && sBoxes[1]) {
+          imagesToLoad++;
+          var imgO = document.createElement("img");
+          imgO.onload = onImgReady;
+          imgO.onerror = onImgReady;
+          imgO.style.height = "38px";
+          imgO.style.width = "140px";
+          imgO.style.objectFit = "contain";
+          imgO.style.display = "block";
+          sBoxes[1].insertBefore(imgO, sBoxes[1].lastElementChild);
+          imgO.src = padObecny.toDataURL();
+        }
+      }
+
+      if (imagesToLoad === 0) {
+        generateNow();
+      }
     } else {
       window.print();
     }
   };
+
 
 
   // EKSPORT DO EXCEL (.XLS - Z WYMUSZONYM FORMATEM LICZBOWYM BEZ DAT)
