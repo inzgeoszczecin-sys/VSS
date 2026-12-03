@@ -782,26 +782,29 @@
 
         // Podpis 1: Badanie wykonał
         if (padWykonal && !padWykonal.isEmpty() && sBoxes[0]) {
-          var imgW = document.createElement("img");
+          var imgW = new Image();
           imgW.src = padWykonal.toDataURL();
-          imgW.style.maxHeight = "36px";
-          imgW.style.maxWidth = "95%";
-          imgW.style.objectFit = "contain";
+          imgW.style.display = "block";
+          imgW.style.height = "34px";
+          imgW.style.width = "auto";
+          imgW.style.maxWidth = "100%";
           imgW.style.margin = "0 auto";
           sBoxes[0].insertBefore(imgW, sBoxes[0].lastElementChild);
         }
 
         // Podpis 2: Obecny przy badaniu
         if (padObecny && !padObecny.isEmpty() && sBoxes[1]) {
-          var imgO = document.createElement("img");
+          var imgO = new Image();
           imgO.src = padObecny.toDataURL();
-          imgO.style.maxHeight = "36px";
-          imgO.style.maxWidth = "95%";
-          imgO.style.objectFit = "contain";
+          imgO.style.display = "block";
+          imgO.style.height = "34px";
+          imgO.style.width = "auto";
+          imgO.style.maxWidth = "100%";
           imgO.style.margin = "0 auto";
           sBoxes[1].insertBefore(imgO, sBoxes[1].lastElementChild);
         }
       }
+
 
       var opt = {
         margin: 6,
