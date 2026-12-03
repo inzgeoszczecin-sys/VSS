@@ -237,27 +237,53 @@
       <div><label>Obecny przy badaniu</label><input type="text" id="obecny" class="persist" placeholder="Imię i nazwisko"></div>
       <div><label>Protokół sprawdził</label><input type="text" id="sprawdzil" class="persist" placeholder="Imię i nazwisko"></div>
     </div>
-    <!-- POLA DO PODPISU PALCEM NA EKRANIE TELEFONU -->
+        <!-- POLA PODGLĄDU PODPISÓW + OKNO PEŁNOEKRANOWE -->
     <div class="no-print" style="display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+      
+      <!-- Podgląd 1: Badanie wykonał -->
       <div style="flex:1; min-width:240px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <label style="margin:0; font-weight:bold;">✍️ Podpis – Badanie wykonał:</label>
           <button type="button" id="clear-pad-wykonal" style="padding:3px 8px; font-size:11px; background:#f1f5f9; border:1px solid #94a3b8; border-radius:4px; cursor:pointer;">Wyczyść</button>
         </div>
-        <canvas id="pad-wykonal" style="width:100%; height:110px; border:1.5px solid #475569; border-radius:6px; background:#ffffff; touch-action:none; display:block;"></canvas>
+        <div id="box-wykonal" style="width:100%; height:90px; border:1.5px solid #475569; border-radius:6px; background:#ffffff; display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative; overflow:hidden;">
+          <span id="hint-wykonal" style="color:#64748b; font-size:12px;">👆 Dotknij, aby podpisać na całym ekranie</span>
+          <img id="preview-wykonal" style="display:none; max-height:84px; max-width:95%; object-fit:contain;" />
+        </div>
       </div>
 
+      <!-- Podgląd 2: Obecny przy badaniu -->
       <div style="flex:1; min-width:240px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <label style="margin:0; font-weight:bold;">✍️ Podpis – Obecny przy badaniu:</label>
           <button type="button" id="clear-pad-obecny" style="padding:3px 8px; font-size:11px; background:#f1f5f9; border:1px solid #94a3b8; border-radius:4px; cursor:pointer;">Wyczyść</button>
         </div>
-        <canvas id="pad-obecny" style="width:100%; height:110px; border:1.5px solid #475569; border-radius:6px; background:#ffffff; touch-action:none; display:block;"></canvas>
+        <div id="box-obecny" style="width:100%; height:90px; border:1.5px solid #475569; border-radius:6px; background:#ffffff; display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative; overflow:hidden;">
+          <span id="hint-obecny" style="color:#64748b; font-size:12px;">👆 Dotknij, aby podpisać na całym ekranie</span>
+          <img id="preview-obecny" style="display:none; max-height:84px; max-width:95%; object-fit:contain;" />
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MODAL PEŁNOEKRANOWY DO PODPISU -->
+    <div id="sig-modal" class="no-print" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#f8fafc; z-index:99999; flex-direction:column; padding:10px; box-sizing:border-box;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+        <strong id="sig-modal-title" style="font-size:14px; color:#0f172a;">Złóż czytelny podpis:</strong>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="sig-modal-clear" style="padding:8px 12px; font-size:13px; background:#e2e8f0; border:1px solid #94a3b8; border-radius:6px; font-weight:bold;">🗑️ Wyczyść</button>
+          <button type="button" id="sig-modal-cancel" style="padding:8px 12px; font-size:13px; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:6px; font-weight:bold;">Anuluj</button>
+          <button type="button" id="sig-modal-save" style="padding:8px 14px; font-size:13px; background:#16a34a; color:#ffffff; border:none; border-radius:6px; font-weight:bold;">✅ Zatwierdź</button>
+        </div>
+      </div>
+      <div style="flex:1; border:2px dashed #334155; border-radius:8px; background:#ffffff; position:relative; overflow:hidden;">
+        <canvas id="fullscreen-canvas" style="width:100%; height:100%; display:block; touch-action:none;"></canvas>
       </div>
     </div>
 
     <div style="font-size:10px; color:#64748b; margin-top:6px;" id="gps-info">📍 GPS: pobieranie...</div>
   </div>
+
 
   </div>
 
@@ -575,88 +601,127 @@
     window.scrollTo(0, 0);
   };
 
-  // OBSŁUGA RYSOWANIA PODPISÓW PALCEM NA TELEFONIE
-  function setupSignaturePad(canvasId, clearBtnId) {
-    var canvas = document.getElementById(canvasId);
-    if (!canvas) return null;
-    var ctx = canvas.getContext("2d");
-    var drawing = false;
-    var hasSignature = false;
+    // OBSŁUGA PEŁNOEKRANOWEGO RYSOWANIA PODPISÓW
+  var sigData = { wykonal: null, obecny: null };
+  var currentSigTarget = null;
+  var modal = document.getElementById("sig-modal");
+  var fsCanvas = document.getElementById("fullscreen-canvas");
+  var fsCtx = fsCanvas.getContext("2d");
+  var fsDrawing = false;
+  var fsHasInk = false;
 
-    function resizeCanvas() {
-      var rect = canvas.getBoundingClientRect();
-      if (rect.width === 0) return;
-      var ratio = Math.max(window.devicePixelRatio || 1, 1);
-      canvas.width = rect.width * ratio;
-      canvas.height = rect.height * ratio;
-      ctx.scale(ratio, ratio);
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = "#001a66"; // Kolor granatowego długopisu
-    }
-
-    resizeCanvas();
-    window.addEventListener("resize", function() {
-      if (!hasSignature) resizeCanvas();
-    });
-
-    function getPos(e) {
-      var rect = canvas.getBoundingClientRect();
-      var clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      var clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: clientX - rect.left, y: clientY - rect.top };
-    }
-
-    function startDraw(e) {
-      if (e.cancelable) e.preventDefault();
-      drawing = true;
-      hasSignature = true;
-      var pos = getPos(e);
-      ctx.beginPath();
-      ctx.moveTo(pos.x, pos.y);
-    }
-
-    function moveDraw(e) {
-      if (!drawing) return;
-      if (e.cancelable) e.preventDefault();
-      var pos = getPos(e);
-      ctx.lineTo(pos.x, pos.y);
-      ctx.stroke();
-    }
-
-    function endDraw() {
-      drawing = false;
-    }
-
-    canvas.addEventListener("mousedown", startDraw);
-    canvas.addEventListener("mousemove", moveDraw);
-    window.addEventListener("mouseup", endDraw);
-
-    canvas.addEventListener("touchstart", startDraw, { passive: false });
-    canvas.addEventListener("touchmove", moveDraw, { passive: false });
-    canvas.addEventListener("touchend", endDraw);
-
-    var clearBtn = document.getElementById(clearBtnId);
-    if (clearBtn) {
-      clearBtn.onclick = function() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        hasSignature = false;
-      };
-    }
-
-    return {
-      isEmpty: function() { return !hasSignature; },
-      toDataURL: function() { return canvas.toDataURL("image/png"); },
-      clear: function() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        hasSignature = false;
-      }
-    };
+  function setupFullscreenCanvas() {
+    var rect = fsCanvas.getBoundingClientRect();
+    var ratio = Math.max(window.devicePixelRatio || 1, 1);
+    fsCanvas.width = rect.width * ratio;
+    fsCanvas.height = rect.height * ratio;
+    fsCtx.scale(ratio, ratio);
+    fsCtx.lineWidth = 3.2; // Nieco grubsza linia na dużym ekranie
+    fsCtx.lineCap = "round";
+    fsCtx.lineJoin = "round";
+    fsCtx.strokeStyle = "#001a66";
   }
 
-  var padWykonal = setupSignaturePad("pad-wykonal", "clear-pad-wykonal");
-  var padObecny = setupSignaturePad("pad-obecny", "clear-pad-obecny");
+  function openSigModal(target, titleText) {
+    currentSigTarget = target;
+    document.getElementById("sig-modal-title").textContent = titleText;
+    modal.style.display = "flex";
+    fsHasInk = false;
+    setTimeout(setupFullscreenCanvas, 20);
+  }
+
+  function getFsPos(e) {
+    var rect = fsCanvas.getBoundingClientRect();
+    var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  fsCanvas.addEventListener("mousedown", function(e) {
+    if (e.cancelable) e.preventDefault();
+    fsDrawing = true;
+    fsHasInk = true;
+    var pos = getFsPos(e);
+    fsCtx.beginPath();
+    fsCtx.moveTo(pos.x, pos.y);
+  });
+  fsCanvas.addEventListener("mousemove", function(e) {
+    if (!fsDrawing) return;
+    if (e.cancelable) e.preventDefault();
+    var pos = getFsPos(e);
+    fsCtx.lineTo(pos.x, pos.y);
+    fsCtx.stroke();
+  });
+  window.addEventListener("mouseup", function() { fsDrawing = false; });
+
+  fsCanvas.addEventListener("touchstart", function(e) {
+    if (e.cancelable) e.preventDefault();
+    fsDrawing = true;
+    fsHasInk = true;
+    var pos = getFsPos(e);
+    fsCtx.beginPath();
+    fsCtx.moveTo(pos.x, pos.y);
+  }, { passive: false });
+  fsCanvas.addEventListener("touchmove", function(e) {
+    if (!fsDrawing) return;
+    if (e.cancelable) e.preventDefault();
+    var pos = getFsPos(e);
+    fsCtx.lineTo(pos.x, pos.y);
+    fsCtx.stroke();
+  }, { passive: false });
+  fsCanvas.addEventListener("touchend", function() { fsDrawing = false; });
+
+  document.getElementById("sig-modal-clear").onclick = function() {
+    fsCtx.clearRect(0, 0, fsCanvas.width, fsCanvas.height);
+    fsHasInk = false;
+  };
+
+  document.getElementById("sig-modal-cancel").onclick = function() {
+    modal.style.display = "none";
+  };
+
+  document.getElementById("sig-modal-save").onclick = function() {
+    if (fsHasInk && currentSigTarget) {
+      var dataUrl = fsCanvas.toDataURL("image/png");
+      sigData[currentSigTarget] = dataUrl;
+      var prevImg = document.getElementById("preview-" + currentSigTarget);
+      var hintSpan = document.getElementById("hint-" + currentSigTarget);
+      prevImg.src = dataUrl;
+      prevImg.style.display = "block";
+      hintSpan.style.display = "none";
+    }
+    modal.style.display = "none";
+  };
+
+  document.getElementById("box-wykonal").onclick = function() {
+    openSigModal("wykonal", "✍️ Podpis – Badanie wykonał:");
+  };
+  document.getElementById("box-obecny").onclick = function() {
+    openSigModal("obecny", "✍️ Podpis – Obecny przy badaniu:");
+  };
+
+  document.getElementById("clear-pad-wykonal").onclick = function() {
+    sigData.wykonal = null;
+    document.getElementById("preview-wykonal").style.display = "none";
+    document.getElementById("hint-wykonal").style.display = "inline";
+  };
+  document.getElementById("clear-pad-obecny").onclick = function() {
+    sigData.obecny = null;
+    document.getElementById("preview-obecny").style.display = "none";
+    document.getElementById("hint-obecny").style.display = "inline";
+  };
+
+  var padWykonal = {
+    isEmpty: function() { return !sigData.wykonal; },
+    toDataURL: function() { return sigData.wykonal; },
+    clear: function() { document.getElementById("clear-pad-wykonal").click(); }
+  };
+  var padObecny = {
+    isEmpty: function() { return !sigData.obecny; },
+    toDataURL: function() { return sigData.obecny; },
+    clear: function() { document.getElementById("clear-pad-obecny").click(); }
+  };
+
 
   // BEZPOŚREDNIE POBIERANIE PLIKU PDF NA TELEFONIE I KOMPUTERZE
   document.getElementById("btnPdf").onclick = function() {
