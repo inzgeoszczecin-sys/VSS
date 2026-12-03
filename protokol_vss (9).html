@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>INŻ-GEO | Protokół z budowy VSS</title>
+<style>
+  :root {
+    --primary: #1e40af;
+    --red-logo: #d91e18;
+    --blue-logo: #0054a6;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --border: #94a3b8;
+    --yellow-row: #fef9c3;
+    --yellow-cell: #fde047;
+    --yellow-border: #ca8a04;
+    --green-ok: #dcfce7;
+    --green-border: #16a34a;
+    --red-warn: #fee2e2;
+    --red-border: #dc2626;
+  }
+  * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+  body { margin: 0; padding: 10px; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+  /* NAGŁÓWEK WZORCOWY INŻ-GEO */
+  .doc-header { background: #fff; border: 2px solid #000; padding: 10px 14px; margin-bottom: 12px; }
+  .doc-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .logo-box { line-height: 1; }
+  .logo-main { font-size: 32px; font-weight: 900; color: var(--red-logo); letter-spacing: -1px; font-style: italic; }
+  .logo-sub { font-size: 11px; font-weight: bold; color: var(--blue-logo); margin-top: 2px; }
+  .address-box { font-size: 11px; text-align: right; line-height: 1.3; color: #000; }
+  .doc-title { text-align: center; font-weight: bold; font-size: 14px; margin-top: 4px; color: #000; }
+  .doc-subtitle { text-align: center; font-weight: bold; font-size: 13px; margin-top: 2px; color: #000; }
+  .doc-nr { text-align: center; font-size: 12px; font-weight: bold; margin-top: 6px; }
+  .doc-nr input { border: none; border-bottom: 1px dotted #000; width: 150px; text-align: center; font-weight: bold; font-size: 12px; background: transparent; }
+  .doc-norm-row { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 6px; font-style: italic; font-size: 12px; flex-wrap: wrap; }
+  .norm-extra { font-weight: bold; color: #000; min-width: 140px; text-align: left; }
+
+  /* STOPER */
+  .timer-bar { position: sticky; top: 6px; z-index: 100; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; box-shadow: 0 3px 6px rgba(0,0,0,0.2); }
+  .timer-display { font-size: 22px; font-weight: bold; color: #38bdf8; font-variant-numeric: tabular-nums; }
+  .btn-t { background: #ea580c; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; }
+  .btn-r { background: #475569; margin-left: 6px; }
+
+  /* KARTY */
+  .card { background: var(--card); padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #cbd5e1; }
+  .card h2 { margin: 0 0 10px 0; font-size: 15px; color: var(--primary); border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  label { display: block; font-size: 11px; font-weight: bold; margin-bottom: 3px; color: #475569; }
+  input, select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 14px; background: #fff; }
+  input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+  /* LEGENDA I TABELA */
+  .legend { font-size: 11px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 8px; border-radius: 5px; margin-bottom: 8px; line-height: 1.5; }
+  .badge-y { background: var(--yellow-cell); border: 1px solid var(--yellow-border); padding: 1px 5px; border-radius: 3px; font-weight: bold; }
+  .badge-g { background: var(--green-ok); border: 1px solid var(--green-border); padding: 1px 5px; border-radius: 3px; font-weight: bold; }
+  .badge-r { background: var(--red-warn); border: 1px solid var(--red-border); padding: 1px 5px; border-radius: 3px; font-weight: bold; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 13px; }
+  th { background: #e2e8f0; padding: 6px 3px; font-size: 11px; border: 1px solid #cbd5e1; text-align: center; }
+  td { padding: 3px 2px; border: 1px solid #cbd5e1; text-align: center; }
+  td.p-col { font-weight: bold; width: 52px; background: #f8fafc; }
+  .sec-row { background: #dbeafe; font-weight: bold; color: var(--primary); text-align: left; padding: 6px 8px; font-size: 12px; }
+
+  /* Kolory wierszy i komórek */
+  tr.row-target td { background-color: var(--yellow-row); }
+  tr.row-target td.p-col { background-color: #fef08a; }
+  td input { width: 100%; padding: 6px 2px; text-align: center; font-size: 14px; border: 1px solid transparent; border-radius: 3px; background: transparent; }
+  td input.cell-green { background-color: var(--green-ok) !important; border: 1px solid var(--green-border) !important; }
+  td input.cell-red { background-color: var(--red-warn) !important; border: 1px solid var(--red-border) !important; }
+  td input.cell-active-calc { background-color: var(--yellow-cell) !important; border: 2px solid var(--yellow-border) !important; font-weight: bold; }
+
+  /* WYNIKI */
+  .res-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .res-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px 4px; border-radius: 6px; }
+  .res-val { font-size: 20px; font-weight: bold; color: var(--primary); margin: 4px 0; }
+
+  /* PODPISY */
+  .sig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .sig-box { border: 1px solid #94a3b8; border-radius: 5px; height: 65px; padding: 5px; font-size: 10px; display: flex; flex-direction: column; justify-content: space-between; background: #fff; }
+  .sig-line { border-top: 1px dotted #64748b; text-align: center; color: #64748b; padding-top: 2px; font-size: 9px; }
+
+  /* PRZYCISKI */
+  .btn-pdf { width: 100%; background: #1e40af; color: #fff; border: none; padding: 14px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
+  .btn-xls { width: 100%; background: #16a34a; color: #fff; border: none; padding: 14px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
+  .btn-del { width: 100%; background: #fff; color: #dc2626; border: 2px solid #dc2626; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+
+  /* KOMPAKTOWY WYDRUK PDF A4 PION (MAKSYMALNIE 1-2 STRONY) */
+  @page {
+    size: A4 portrait;
+    margin: 7mm 8mm;
+  }
+  @media print {
+    html, body {
+      width: 100%;
+      background: #fff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      font-size: 9pt !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .timer-bar, .legend, .btn-pdf, .btn-xls, .btn-del, .no-print { display: none !important; }
+    .doc-header { padding: 5px 8px !important; margin-bottom: 5px !important; border: 1.5px solid #000 !important; }
+    .logo-main { font-size: 20px !important; }
+    .logo-sub, .address-box { font-size: 8.5px !important; }
+    .doc-title { font-size: 11px !important; margin-top: 2px !important; }
+    .doc-subtitle { font-size: 10px !important; margin-top: 1px !important; }
+    .doc-nr, .doc-norm-row { font-size: 9.5px !important; margin-top: 2px !important; }
+
+    .card {
+      border: 1px solid #000 !important;
+      border-radius: 0 !important;
+      margin-bottom: 4px !important;
+      padding: 4px 6px !important;
+      box-shadow: none !important;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card h2 {
+      font-size: 10px !important;
+      color: #000 !important;
+      margin: 0 0 4px 0 !important;
+      padding-bottom: 2px !important;
+      border-bottom: 1px solid #000 !important;
+    }
+    .grid-2, .grid-3 { gap: 4px !important; margin-bottom: 3px !important; }
+    label { font-size: 8px !important; margin-bottom: 1px !important; color: #222 !important; }
+    input, select {
+      border: none !important;
+      border-bottom: 1px solid #555 !important;
+      border-radius: 0 !important;
+      padding: 1px 2px !important;
+      font-size: 9.5px !important;
+      height: auto !important;
+    }
+
+    .table-wrap { overflow: visible !important; }
+    table {
+      width: 100% !important;
+      min-width: 0 !important;
+      table-layout: fixed !important;
+      font-size: 8.5px !important;
+    }
+    th {
+      padding: 2px 1px !important;
+      font-size: 8.5px !important;
+      border: 1px solid #000 !important;
+      background: #e2e8f0 !important;
+    }
+    td {
+      padding: 1px !important;
+      border: 1px solid #000 !important;
+      height: 15px !important;
+    }
+    td.p-col { width: 44px !important; font-size: 8.5px !important; }
+    .sec-row { padding: 2px 5px !important; font-size: 8.5px !important; background: #dbeafe !important; color: #000 !important; }
+    td input {
+      border: none !important;
+      padding: 0 !important;
+      font-size: 8.5px !important;
+      height: 13px !important;
+    }
+
+    .res-grid { gap: 5px !important; }
+    .res-box { padding: 3px !important; border: 1px solid #000 !important; border-radius: 0 !important; }
+    .res-val { font-size: 13px !important; margin: 1px 0 !important; color: #000 !important; }
+
+    .sig-grid { gap: 6px !important; margin-top: 4px !important; }
+    .sig-box { height: 42px !important; padding: 3px 5px !important; border: 1px solid #000 !important; border-radius: 0 !important; font-size: 8.5px !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAGŁÓWEK PROTOKÓŁU -->
+<div class="doc-header">
+  <div class="doc-top">
+    <div class="logo-box">
+      <div class="logo-main">INŻ-GEO</div>
+      <div class="logo-sub">Badania i Roboty Geotechniczne</div>
+    </div>
+    <div class="address-box">
+      ul. Kwidzyńska 71<br>
+      51-415 Wrocław
+    </div>
+  </div>
+  <div class="doc-title">PROTOKÓŁ Z BUDOWY</div>
+  <div class="doc-subtitle">Z OZNACZENIA MODUŁU ODKSZTAŁCENIA PODŁOŻA PRZEZ OBCIĄŻENIE PŁYTĄ SZTYWNĄ</div>
+  <div class="doc-nr">NR <input type="text" id="nr_protokolu" class="persist" placeholder="..........................."></div>
+  <div class="doc-norm-row">
+    <span>wg PN-S-02205:1998 zał. B</span>
+    <span class="norm-extra" id="norma-dodatek"></span>
+  </div>
+</div>
+
+<!-- STOPER -->
+<div class="timer-bar">
+  <div>
+    <div style="font-size:10px; color:#94a3b8;">STOPER STABILIZACJI (2 MINUTY)</div>
+    <div class="timer-display" id="timer">02:00</div>
+  </div>
+  <div>
+    <button type="button" class="btn-t" id="btnStart">▶ Start 2 min</button>
+    <button type="button" class="btn-t btn-r" id="btnReset">↺</button>
+  </div>
+</div>
+
+<!-- 1. DANE BADANIA -->
+<div class="card">
+  <h2>1. Dane badania <span class="no-print" style="font-size:11px; color:#16a34a; font-weight:normal;" id="save-info">💾 Auto-zapis aktywny</span></h2>
+  <div class="grid-2">
+    <div><label>Data wykonania badania</label><input type="date" id="data_badania" class="persist"></div>
+    <div><label>Data wydania protokołu</label><input type="date" id="data_wydania" class="persist"></div>
+  </div>
+  <div class="grid-2">
+    <div><label>Nazwa kontraktu</label><input type="text" id="kontrakt" class="persist" placeholder="np. Port Police"></div>
+    <div><label>Zleceniodawca / nr zlecenia</label><input type="text" id="zleceniodawca" class="persist" placeholder="np. Turpol"></div>
+  </div>
+  <div class="grid-2">
+    <div><label>Lokalizacja / Kilometraż</label><input type="text" id="lokalizacja" class="persist" placeholder="np. Jasienica PD 0+590"></div>
+    <div><label>Rodzaj nawierzchni lub podłoża</label><input type="text" id="podloze" class="persist" placeholder="np. Piasek drobny"></div>
+  </div>
+  <div class="grid-2">
+    <div>
+      <label>Średnica płyty, D [mm]</label>
+      <select id="srednica" class="persist">
+        <option value="300">300 mm</option>
+        <option value="600">600 mm</option>
+      </select>
+    </div>
+    <div>
+      <label>Zastosowana metoda</label>
+      <select id="metoda" class="persist">
+        <option value="D25">D25 (Drogi – do 0,25 MPa)</option>
+        <option value="D35">D35 (Drogi – do 0,35 MPa)</option>
+        <option value="D45">D45 (Drogi – do 0,45 MPa)</option>
+        <option value="T25">T25 (Tory – do 0,25 MPa)</option>
+        <option value="T35">T35 (Tory – do 0,35 MPa)</option>
+        <option value="T45">T45 (Tory – do 0,45 MPa)</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid-3">
+    <div><label>Nr ser. manometru</label><input type="text" id="nr_manometr" class="persist"></div>
+    <div><label>Nr ser. czujnika</label><input type="text" id="nr_czujnik" class="persist"></div>
+    <div><label>Nr ser. termometru</label><input type="text" id="nr_termometr" class="persist"></div>
+  </div>
+  <div class="grid-2">
+    <div><label>Warunki pogodowe</label><input type="text" id="pogoda" class="persist"></div>
+    <div><label>Temperatura gruntu [°C]</label><input type="text" id="temp_gruntu" class="persist"></div>
+  </div>
+</div>
+
+<!-- 2. TABELA ODCZYTÓW -->
+<div class="card" style="padding: 8px 6px;">
+  <h2 style="margin-left: 6px; margin-right: 6px;">2. Odczyty na czujniku, s [mm]</h2>
+  <div class="legend">
+    <span class="badge-y">Zakres obliczeń E₁/E₂: <span id="zakres-opis">0,05 – 0,15 MPa</span></span> &nbsp;|&nbsp;
+    <span class="badge-g">Δs &lt; 0,05 mm (stabilizacja OK – kolejny stopień)</span> &nbsp;|&nbsp;
+    <span class="badge-r">Δs ≥ 0,05 mm (czekaj kolejne 2 min)</span>
+  </div>
+  <div class="table-wrap" id="tabela-kontener"></div>
+</div>
+
+<!-- 3. WYNIKI -->
+<div class="card">
+  <h2>3. Wyniki na żywo (Instrukcja I_2021.11.08_WB_1)</h2>
+  <div class="res-grid">
+    <div class="res-box">
+      <div style="font-size:11px; color:#64748b; font-weight:bold;">Moduł pierwotny E₁</div>
+      <div class="res-val" id="e1">—</div>
+      <div style="font-size:11px; color:#64748b;">MPa (Δs₁: <span id="ds1">-</span> mm)</div>
+    </div>
+    <div class="res-box">
+      <div style="font-size:11px; color:#64748b; font-weight:bold;">Moduł wtórny E₂</div>
+      <div class="res-val" id="e2">—</div>
+      <div style="font-size:11px; color:#64748b;">MPa (Δs₂: <span id="ds2">-</span> mm)</div>
+    </div>
+    <div class="res-box">
+      <div style="font-size:11px; color:#64748b; font-weight:bold;">Wskaźnik odkształcenia I₀</div>
+      <div class="res-val" id="i0">—</div>
+      <div style="font-size:11px; color:#64748b;">E₂ / E₁</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. UWAGI I PODPISY -->
+<div class="card">
+  <h2>4. Uwagi i osoby odpowiedzialne</h2>
+  <div style="margin-bottom:8px;">
+    <label>Uzupełnienia, odstępstwa lub ograniczenia metody</label>
+    <input type="text" id="uwagi" class="persist" placeholder="Brak">
+  </div>
+  <div class="grid-3">
+    <div><label>Badanie wykonał</label><input type="text" id="wykonal" class="persist"></div>
+    <div><label>Obecny przy badaniu</label><input type="text" id="obecny" class="persist"></div>
+    <div><label>Protokół sprawdził</label><input type="text" id="sprawdzil" class="persist"></div>
+  </div>
+  <div style="font-size:11px; color:#64748b; margin-top:4px;" id="gps-info">📍 GPS: sprawdzanie...</div>
+  <div class="sig-grid">
+    <div class="sig-box">
+      <div><strong>Badanie wykonał (podpis):</strong></div>
+      <div class="sig-line" id="sig-wykonal">czytelny podpis</div>
+    </div>
+    <div class="sig-box">
+      <div><strong>Obecny przy badaniu (podpis):</strong></div>
+      <div class="sig-line" id="sig-obecny">czytelny podpis</div>
+    </div>
+    <div class="sig-box">
+      <div><strong>Protokół sprawdził (podpis):</strong></div>
+      <div class="sig-line" id="sig-sprawdzil">czytelny podpis</div>
+    </div>
+  </div>
+</div>
+
+<!-- PRZYCISKI AKCJI -->
+<button type="button" class="btn-pdf" id="btnPdf">📄 Zapisz protokół jako PDF (A4 pion, maks. 2 str.)</button>
+<button type="button" class="btn-xls" id="btnExcel">📥 Pobierz gotowy Excel (.xls – liczby bez dat)</button>
+<button type="button" class="btn-del" id="btnClear">🗑️ Wyczyść odczyty (Nowy punkt)</button>
+
+<script>
+(function() {
+  var STORAGE_KEY = "inzgeo_vss_complete_v6";
+  var gpsCoords = "Brak danych GPS";
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function(p) {
+      gpsCoords = p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5);
+      document.getElementById("gps-info").textContent = "📍 Współrzędne GPS: " + gpsCoords;
+    }, function() {
+      document.getElementById("gps-info").textContent = "📍 GPS wyłączony";
+    });
+  }
+
+  // STOPER 2 MINUTY
+  var timeLeft = 120;
+  var timerId = null;
+  function renderTimer() {
+    var m = Math.floor(timeLeft / 60);
+    var s = timeLeft % 60;
+    document.getElementById("timer").textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  document.getElementById("btnStart").onclick = function() {
+    clearInterval(timerId);
+    timeLeft = 120;
+    renderTimer();
+    timerId = setInterval(function() {
+      timeLeft--;
+      renderTimer();
+      if (timeLeft <= 0) {
+        clearInterval(timerId);
+        if (navigator.vibrate) navigator.vibrate(400);
+        alert("Minęły 2 minuty! Wykonaj kolejny odczyt na czujniku.");
+      }
+    }, 1000);
+  };
+  document.getElementById("btnReset").onclick = function() {
+    clearInterval(timerId);
+    timeLeft = 120;
+    renderTimer();
+  };
+
+  // KONFIGURACJA METOD WG INSTRUKCJI I_2021.11.08_WB_1
+  function getMethodConfig(m) {
+    var configs = {
+      D25: { p1: "0.00,0.05,0.10,0.15,0.20,0.25", od: "0.15,0.05,0.00", p2: "0.05,0.10,0.15,0.20,0.25", low: "0.05", high: "0.15", dp: 0.10, extra: "" },
+      D35: { p1: "0.00,0.05,0.10,0.15,0.20,0.25,0.30,0.35", od: "0.25,0.15,0.05,0.00", p2: "0.05,0.10,0.15,0.20,0.25,0.30,0.35", low: "0.15", high: "0.25", dp: 0.10, extra: "" },
+      D45: { p1: "0.00,0.05,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45", od: "0.35,0.25,0.15,0.05,0.00", p2: "0.05,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45", low: "0.25", high: "0.35", dp: 0.10, extra: "w warunkach KPRNPP-2013 zał. B-3" },
+      T25: { p1: "0.00,0.05,0.10,0.15,0.20,0.25", od: "0.15,0.05,0.00", p2: "0.05,0.10,0.15,0.20,0.25", low: "0.05", high: "0.15", dp: 0.10, extra: "w warunkach Id-3 zał. 2" },
+      T35: { p1: "0.00,0.05,0.10,0.15,0.20,0.25,0.30,0.35", od: "0.25,0.15,0.05,0.00", p2: "0.05,0.10,0.15,0.20,0.25,0.30,0.35", low: "0.10", high: "0.25", dp: 0.15, extra: "w warunkach Id-3 zał. 2" },
+      T45: { p1: "0.00,0.05,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45", od: "0.35,0.25,0.15,0.05,0.00", p2: "0.05,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45", low: "0.15", high: "0.30", dp: 0.15, extra: "w warunkach Id-3 zał. 2" }
+    };
+    return configs[m] || configs.D25;
+  }
+
+  function updateHeaderNorm() {
+    var m = document.getElementById("metoda").value;
+    var cfg = getMethodConfig(m);
+    document.getElementById("norma-dodatek").textContent = cfg.extra;
+    document.getElementById("zakres-opis").textContent = cfg.low.replace(".", ",") + " – " + cfg.high.replace(".", ",") + " MPa (Δp = " + cfg.dp.toFixed(2).replace(".", ",") + " MPa)";
+  }
+
+  function buildTable() {
+    var m = document.getElementById("metoda").value;
+    var cfg = getMethodConfig(m);
+    updateHeaderNorm();
+
+    var wrap = document.getElementById("tabela-kontener");
+    wrap.innerHTML = "";
+
+    var tbl = document.createElement("table");
+    tbl.id = "tabela-vss";
+
+    var thead = document.createElement("thead");
+    var trH = document.createElement("tr");
+    var cols = "Ciśnienie p [MPa];pierwszy;po 2 min;po 4 min;po 6 min;po 8 min;po 10 min".split(";");
+    for (var i = 0; i < cols.length; i++) {
+      var th = document.createElement("th");
+      th.textContent = cols[i];
+      trH.appendChild(th);
+    }
+    thead.appendChild(trH);
+    tbl.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+
+    function addSection(title, listStr, prefix, checkTarget) {
+      var trSec = document.createElement("tr");
+      var tdSec = document.createElement("td");
+      tdSec.colSpan = 7;
+      tdSec.className = "sec-row";
+      tdSec.textContent = title;
+      trSec.appendChild(tdSec);
+      tbody.appendChild(trSec);
+
+      var list = listStr.split(",");
+      for (var r = 0; r < list.length; r++) {
+        var p = list[r];
+        var tr = document.createElement("tr");
+        tr.setAttribute("data-prefix", prefix);
+        tr.setAttribute("data-p", p);
+
+        if (checkTarget && (p === cfg.low || p === cfg.high)) {
+          tr.classList.add("row-target");
+        }
+
+        var tdP = document.createElement("td");
+        tdP.className = "p-col";
+        tdP.textContent = p.replace(".", ",");
+        tr.appendChild(tdP);
+
+        for (var c = 1; c <= 6; c++) {
+          var td = document.createElement("td");
+          var inp = document.createElement("input");
+          inp.type = "number";
+          inp.step = "0.01";
+          inp.setAttribute("inputmode", "decimal");
+          inp.id = prefix + "-" + p + "-" + c;
+          inp.oninput = function() {
+            saveState();
+            evaluateAll();
+          };
+          td.appendChild(inp);
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    addSection("OBCIĄŻENIE PIERWOTNE", cfg.p1, "p1", true);
+    addSection("ODCIĄŻENIE", cfg.od, "od", false);
+    addSection("OBCIĄŻENIE WTÓRNE", cfg.p2, "p2", true);
+
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+  }
+
+  function parseVal(el) {
+    if (!el || el.value === "") return null;
+    var v = parseFloat(el.value.replace(",", "."));
+    return isNaN(v) ? null : v;
+  }
+
+  function evaluateAll() {
+    var m = document.getElementById("metoda").value;
+    var cfg = getMethodConfig(m);
+    var D = parseFloat(document.getElementById("srednica").value) || 300;
+
+    var rows = document.querySelectorAll("#tabela-vss tbody tr[data-prefix]");
+    for (var i = 0; i < rows.length; i++) {
+      var tr = rows[i];
+      var prefix = tr.getAttribute("data-prefix");
+      var p = tr.getAttribute("data-p");
+      var inputs = tr.querySelectorAll("input");
+
+      var lastFilledIndex = -1;
+      for (var c = 0; c < inputs.length; c++) {
+        inputs[c].classList.remove("cell-green", "cell-red", "cell-active-calc");
+        var curr = parseVal(inputs[c]);
+        if (curr !== null) {
+          lastFilledIndex = c;
+          // Reguła stabilizacji < 0,05 mm (tylko dla obciążenia pierwotnego i wtórnego)
+          if (c > 0 && (prefix === "p1" || prefix === "p2")) {
+            var prev = parseVal(inputs[c - 1]);
+            if (prev !== null) {
+              var diff = Math.abs(curr - prev);
+              if (diff < 0.04999) {
+                inputs[c].classList.add("cell-green");
+              } else {
+                inputs[c].classList.add("cell-red");
+              }
+            }
+          }
+        }
+      }
+
+      if ((prefix === "p1" || prefix === "p2") && (p === cfg.low || p === cfg.high) && lastFilledIndex >= 0) {
+        inputs[lastFilledIndex].classList.add("cell-active-calc");
+      }
+    }
+
+    function getLastRowValue(prefix, p) {
+      for (var c = 6; c >= 1; c--) {
+        var v = parseVal(document.getElementById(prefix + "-" + p + "-" + c));
+        if (v !== null) return v;
+      }
+      return null;
+    }
+
+    var s1Low = getLastRowValue("p1", cfg.low);
+    var s1High = getLastRowValue("p1", cfg.high);
+    var E1 = null;
+
+    if (s1Low !== null && s1High !== null && s1High > s1Low) {
+      var ds1 = s1High - s1Low;
+      E1 = (3 * cfg.dp) / (4 * ds1) * D;
+      document.getElementById("ds1").textContent = ds1.toFixed(2);
+      document.getElementById("e1").textContent = E1.toFixed(1);
+    } else {
+      document.getElementById("ds1").textContent = "-";
+      document.getElementById("e1").textContent = "—";
+    }
+
+    var s2Low = getLastRowValue("p2", cfg.low);
+    var s2High = getLastRowValue("p2", cfg.high);
+    var E2 = null;
+
+    if (s2Low !== null && s2High !== null && s2High > s2Low) {
+      var ds2 = s2High - s2Low;
+      E2 = (3 * cfg.dp) / (4 * ds2) * D;
+      document.getElementById("ds2").textContent = ds2.toFixed(2);
+      document.getElementById("e2").textContent = E2.toFixed(1);
+    } else {
+      document.getElementById("ds2").textContent = "-";
+      document.getElementById("e2").textContent = "—";
+    }
+
+    if (E1 && E2) {
+      document.getElementById("i0").textContent = (E2 / E1).toFixed(2);
+    } else {
+      document.getElementById("i0").textContent = "—";
+    }
+  }
+
+  function saveState() {
+    var data = {};
+    var all = document.querySelectorAll("input, select");
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id) data[all[i].id] = all[i].value;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    document.getElementById("save-info").textContent = "💾 Zapisano";
+  }
+
+  function loadState() {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    var data = raw ? JSON.parse(raw) : {};
+    if (data.metoda) document.getElementById("metoda").value = data.metoda;
+    buildTable();
+    for (var id in data) {
+      var el = document.getElementById(id);
+      if (el) el.value = data[id];
+    }
+    if (!document.getElementById("data_badania").value) {
+      document.getElementById("data_badania").valueAsDate = new Date();
+    }
+    evaluateAll();
+  }
+
+  document.getElementById("metoda").onchange = function() {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    var data = raw ? JSON.parse(raw) : {};
+    buildTable();
+    for (var id in data) {
+      if (id !== "metoda") {
+        var el = document.getElementById(id);
+        if (el) el.value = data[id];
+      }
+    }
+    saveState();
+    evaluateAll();
+  };
+
+  document.getElementById("srednica").onchange = function() {
+    saveState();
+    evaluateAll();
+  };
+
+  var persistEls = document.querySelectorAll(".persist");
+  for (var k = 0; k < persistEls.length; k++) {
+    persistEls[k].oninput = saveState;
+  }
+
+  document.getElementById("btnClear").onclick = function() {
+    if (!confirm("Czy na pewno wyczyścić odczyty i zacząć nowy punkt?\n(Stałe dane budowy zostaną zachowane)")) return;
+    var keep = {
+      data_badania: document.getElementById("data_badania").value,
+      data_wydania: document.getElementById("data_wydania").value,
+      kontrakt: document.getElementById("kontrakt").value,
+      zleceniodawca: document.getElementById("zleceniodawca").value,
+      srednica: document.getElementById("srednica").value,
+      metoda: document.getElementById("metoda").value,
+      nr_manometr: document.getElementById("nr_manometr").value,
+      nr_czujnik: document.getElementById("nr_czujnik").value,
+      nr_termometr: document.getElementById("nr_termometr").value,
+      pogoda: document.getElementById("pogoda").value,
+      temp_gruntu: document.getElementById("temp_gruntu").value,
+      wykonal: document.getElementById("wykonal").value,
+      obecny: document.getElementById("obecny").value,
+      sprawdzil: document.getElementById("sprawdzil").value
+    };
+    localStorage.removeItem(STORAGE_KEY);
+    var inputs = document.querySelectorAll("input");
+    for (var i = 0; i < inputs.length; i++) inputs[i].value = "";
+    for (var id in keep) {
+      var el = document.getElementById(id);
+      if (el) el.value = keep[id];
+    }
+    saveState();
+    evaluateAll();
+    window.scrollTo(0, 0);
+  };
+
+  // ZAPIS DO PDF (DRUK A4 PION MAKS. 2 STRONY)
+  document.getElementById("btnPdf").onclick = function() {
+    var w = document.getElementById("wykonal").value;
+    var o = document.getElementById("obecny").value;
+    var s = document.getElementById("sprawdzil").value;
+    document.getElementById("sig-wykonal").textContent = w ? w : "czytelny podpis";
+    document.getElementById("sig-obecny").textContent = o ? o : "czytelny podpis";
+    document.getElementById("sig-sprawdzil").textContent = s ? s : "czytelny podpis";
+    window.print();
+  };
+
+  // EKSPORT DO EXCEL (.XLS Z WYMUSZONYM FORMATEM LICZBOWYM - BEZ DAT!)
+  document.getElementById("btnExcel").onclick = function() {
+    var m = document.getElementById("metoda").value;
+    var cfg = getMethodConfig(m);
+
+    function esc(val) {
+      return String(val || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function numCell(rawStr, bgStyle) {
+      var styleAttr = ' style="mso-number-format:\"0.00\";' + (bgStyle || '') + '"';
+      if (rawStr === null || rawStr === undefined || String(rawStr).trim() === "") {
+        return '<td align="center"' + styleAttr + '></td>';
+      }
+      var clean = String(rawStr).trim().replace(",", ".");
+      var num = parseFloat(clean);
+      if (!isNaN(num)) {
+        // Wstawiamy czystą liczbę z kropką w kodzie HTML + mso-number-format:"0.00" oraz x:num, dzięki czemu Excel traktuje to zawsze jako LICZBĘ, nigdy jako datę!
+        return '<td align="center" x:num="' + num + '"' + styleAttr + '>' + num.toFixed(2).replace(".", ",") + '</td>';
+      }
+      return '<td align="center" style="mso-number-format:\"\@\";' + (bgStyle || '') + '">' + esc(rawStr) + '</td>';
+    }
+
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+    html += '<head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Protokol_VSS</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body>';
+    html += '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse; font-family:Arial; font-size:10pt;">';
+    html += '<tr><td colspan="4" style="font-weight:bold; font-size:14pt; color:#d91e18;">INŻ-GEO <span style="font-size:9pt; color:#0054a6;">Badania i Roboty Geotechniczne</span></td><td colspan="4" align="right">ul. Kwidzyńska 71, 51-415 Wrocław</td></tr>';
+    html += '<tr><td colspan="8" align="center" style="font-weight:bold; font-size:12pt;">PROTOKÓŁ Z BUDOWY - Z OZNACZENIA MODUŁU ODKSZTAŁCENIA PODŁOŻA (VSS)</td></tr>';
+    html += '<tr><td colspan="4" align="right" style="font-style:italic;">wg PN-S-02205:1998 zał. B</td><td colspan="4" align="left" style="font-weight:bold; font-style:italic;">' + esc(cfg.extra) + '</td></tr>';
+    html += '<tr><td colspan="2"><b>Data badania:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("data_badania").value) + '</td><td colspan="2"><b>Nr protokołu:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("nr_protokolu").value) + '</td></tr>';
+    html += '<tr><td colspan="2"><b>Nazwa kontraktu:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("kontrakt").value) + '</td><td colspan="2"><b>Zleceniodawca:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("zleceniodawca").value) + '</td></tr>';
+    html += '<tr><td colspan="2"><b>Lokalizacja:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("lokalizacja").value) + '</td><td colspan="2"><b>Podłoże:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("podloze").value) + '</td></tr>';
+    html += '<tr><td colspan="2"><b>Średnica płyty [mm]:</b></td><td colspan="2">' + esc(document.getElementById("srednica").value) + '</td><td colspan="2"><b>Metoda:</b></td><td colspan="2">' + esc(m) + '</td></tr>';
+    html += '<tr><td colspan="2"><b>Nr ser. manometru:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("nr_manometr").value) + '</td><td colspan="2"><b>Nr ser. czujnika:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("nr_czujnik").value) + '</td></tr>';
+    html += '<tr><td colspan="2"><b>Warunki pogodowe:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("pogoda").value) + '</td><td colspan="2"><b>Temperatura gruntu [°C]:</b></td><td colspan="2" style="mso-number-format:\"\@\";">' + esc(document.getElementById("temp_gruntu").value) + '</td></tr>';
+    html += '<tr><td colspan="8"></td></tr>';
+    html += '<tr style="background:#e2e8f0; font-weight:bold;"><td align="center">Proces</td><td align="center">Ciśnienie p [MPa]</td><td align="center">pierwszy [mm]</td><td align="center">po 2 min [mm]</td><td align="center">po 4 min [mm]</td><td align="center">po 6 min [mm]</td><td align="center">po 8 min [mm]</td><td align="center">po 10 min [mm]</td></tr>';
+
+    var trs = document.querySelectorAll("#tabela-vss tbody tr");
+    var proc = "";
+    for (var i = 0; i < trs.length; i++) {
+      var sec = trs[i].querySelector(".sec-row");
+      if (sec) {
+        proc = sec.textContent;
+        continue;
+      }
+      var pRaw = trs[i].getAttribute("data-p");
+      var isTarget = trs[i].classList.contains("row-target");
+      var rowBg = isTarget ? "background:#fef9c3;" : "";
+      html += '<tr><td style="' + rowBg + '">' + esc(proc) + '</td>';
+      html += numCell(pRaw, rowBg + "font-weight:bold;");
+      var inps = trs[i].querySelectorAll("input");
+      for (var c = 0; c < inps.length; c++) {
+        var cellBg = inps[c].classList.contains("cell-active-calc") ? "background:#fde047; font-weight:bold;" : rowBg;
+        html += numCell(inps[c].value, cellBg);
+      }
+      html += '</tr>';
+    }
+
+    html += '<tr><td colspan="8"></td></tr>';
+    html += '<tr><td colspan="2"><b>Moduł E1 [MPa]:</b></td><td><b>' + esc(document.getElementById("e1").textContent) + '</b></td><td colspan="2"><b>Moduł E2 [MPa]:</b></td><td><b>' + esc(document.getElementById("e2").textContent) + '</b></td><td><b>Wskaźnik I0:</b></td><td><b>' + esc(document.getElementById("i0").textContent) + '</b></td></tr>';
+    html += '<tr><td colspan="2"><b>Uwagi:</b></td><td colspan="6" style="mso-number-format:\"\@\";">' + esc(document.getElementById("uwagi").value) + '</td></tr>';
+    html += '<tr><td colspan="3"><b>Badanie wykonał:</b> ' + esc(document.getElementById("wykonal").value) + '</td><td colspan="3"><b>Obecny przy badaniu:</b> ' + esc(document.getElementById("obecny").value) + '</td><td colspan="2"><b>Sprawdził:</b> ' + esc(document.getElementById("sprawdzil").value) + '</td></tr>';
+    html += '</table></body></html>';
+
+    var blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8" });
+    var a = document.createElement("a");
+    var lok = document.getElementById("lokalizacja").value || "badanie";
+    var dt = document.getElementById("data_badania").value || "data";
+    a.href = URL.createObjectURL(blob);
+    a.download = "VSS_" + lok + "_" + dt + ".xls";
+    a.click();
+  };
+
+  loadState();
+})();
+</script>
+</body>
+</html>
