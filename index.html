@@ -866,13 +866,23 @@
         tds[d].style.padding = "1.5px 2px";
         tds[d].style.border = "1px solid #000";
       }
-      var cards = clone.querySelectorAll(".card");
+              var cards = clone.querySelectorAll(".card");
       for (var c = 0; c < cards.length; c++) {
         cards[c].style.border = "1px solid #000";
         cards[c].style.borderRadius = "0";
         cards[c].style.padding = "5px 6px";
         cards[c].style.marginBottom = "5px";
+
+        if (cards[c].textContent.indexOf("2. Odczyty") !== -1) {
+          cards[c].style.marginBottom = "0px";
+          var pageBreak = document.createElement("div");
+          pageBreak.className = "html2pdf__page-break";
+          cards[c].parentNode.insertBefore(pageBreak, cards[c].nextSibling);
+        }
       }
+
+
+
       var h2s = clone.querySelectorAll("h2");
       for (var h = 0; h < h2s.length; h++) {
         h2s[h].style.fontSize = "11px";
