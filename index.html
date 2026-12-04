@@ -314,30 +314,133 @@
     });
   }
 
-  // STOPER 2 MINUTY
+   // STOPER 2 MINUTY (DZIAŁAJĄCY RÓWNIEŻ W TLE I PODCZAS ROZMOWY TELEFONICZNEJ)
   var timeLeft = 120;
   var timerId = null;
+  var endTime = null;
+  var audioCtx = null;
+  var keepAliveOsc = null;
+  var wakeLock = null;
+
+  // Utrzymuje aktywność przeglądarki w tle (np. podczas rozmowy telefonicznej)
+  function startBackgroundKeepAlive() {
+    try {
+      var AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AudioContext) audioCtx = new AudioContext();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+
+      stopBackgroundKeepAlive();
+      keepAliveOsc = audioCtx.createOscillator();
+      var silentGain = audioCtx.createGain();
+      silentGain.gain.setValueAtTime(0.0001, audioCtx.currentTime); // Niesłyszalny sygnał podtrzymujący
+      keepAliveOsc.connect(silentGain);
+      silentGain.connect(audioCtx.destination);
+      keepAliveOsc.start();
+    } catch (e) {}
+
+    // Blokada wygaszania ekranu (jeśli telefon leży obok)
+    try {
+      if ("wakeLock" in navigator) {
+        navigator.wakeLock.request("screen").then(function(lock) {
+          wakeLock = lock;
+        }).catch(function() {});
+      }
+    } catch (e) {}
+  }
+
+  function stopBackgroundKeepAlive() {
+    try {
+      if (keepAliveOsc) {
+        keepAliveOsc.stop();
+        keepAliveOsc.disconnect();
+        keepAliveOsc = null;
+      }
+      if (wakeLock) {
+        wakeLock.release();
+        wakeLock = null;
+      }
+    } catch (e) {}
+  }
+
+  function playAlarmSound() {
+    try {
+      if (!audioCtx) {
+        var AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      // 4 wyraźne sygnały o przebijającej się barwie (słyszalne w słuchawce podczas rozmowy)
+      var times = [0, 0.3, 0.6, 0.9];
+      for (var i = 0; i < times.length; i++) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "square"; // Wyraźniejszy, ostrzejszy dźwięk niż sine
+        osc.frequency.setValueAtTime(950, audioCtx.currentTime + times[i]);
+        gain.gain.setValueAtTime(0.8, audioCtx.currentTime + times[i]);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + times[i] + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + times[i]);
+        osc.stop(audioCtx.currentTime + times[i] + 0.22);
+      }
+    } catch (e) {}
+  }
+
+  function triggerSystemNotification() {
+    try {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("⏱️ Minęły 2 minuty (VSS)", {
+          body: "Wykonaj kolejny odczyt na czujniku!",
+          requireInteraction: true
+        });
+      }
+    } catch (e) {}
+  }
+
   function renderTimer() {
     var m = Math.floor(timeLeft / 60);
     var s = timeLeft % 60;
     document.getElementById("timer").textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
+
   document.getElementById("btnStart").onclick = function() {
+    // Prośba o zgodę na powiadomienia systemowe (przebijają się przez rozmowę)
+    try {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+    } catch (e) {}
+
+    startBackgroundKeepAlive();
     clearInterval(timerId);
     timeLeft = 120;
+    endTime = Date.now() + 120000;
     renderTimer();
+
     timerId = setInterval(function() {
-      timeLeft--;
+      var remaining = Math.ceil((endTime - Date.now()) / 1000);
+      timeLeft = remaining > 0 ? remaining : 0;
       renderTimer();
+
       if (timeLeft <= 0) {
         clearInterval(timerId);
-        if (navigator.vibrate) navigator.vibrate(400);
-        alert("Minęły 2 minuty! Wykonaj kolejny odczyt na czujniku.");
+        stopBackgroundKeepAlive();
+
+        if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 600]);
+        playAlarmSound();
+        triggerSystemNotification();
+
+        setTimeout(function() {
+          alert("Minęły 2 minuty! Wykonaj kolejny odczyt na czujniku.");
+        }, 200);
       }
-    }, 1000);
+    }, 250);
   };
+
   document.getElementById("btnReset").onclick = function() {
     clearInterval(timerId);
+    stopBackgroundKeepAlive();
     timeLeft = 120;
     renderTimer();
   };
